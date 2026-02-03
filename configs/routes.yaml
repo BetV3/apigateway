@@ -1,0 +1,75 @@
+server:
+  port: 8080
+  readTimeout: 10s
+  writeTimeout: 10s
+  idleTimeout: 60s
+  shutdownTimeout: 30s
+
+# JWT authentication settings (optional)
+auth:
+  # jwksUrl: "https://your-auth-provider/.well-known/jwks.json"
+  # issuer: "https://your-auth-provider/"
+  # audience: "your-api"
+  cacheExpiration: 5m
+
+# Redis settings for distributed rate limiting (optional)
+redis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
+
+# Backend services
+backends:
+  - name: echo
+    upstreams:
+      - "http://localhost:9000"
+    healthCheck: /health
+
+  - name: api
+    upstreams:
+      - "http://localhost:9001"
+      - "http://localhost:9002"
+    healthCheck: /healthz
+
+# Route definitions
+routes:
+  # Public echo endpoint for testing
+  - path: /echo
+    methods: [GET, POST]
+    backend: echo
+    stripPath: false
+    auth:
+      mode: none
+    rateLimit:
+      requests: 100
+      window: 1m
+      burst: 20
+      key: ip
+
+  # Protected API endpoint
+  - path: /api/v1/users
+    methods: [GET, POST, PUT, DELETE]
+    backend: api
+    stripPath: false
+    auth:
+      mode: none  # Set to 'required' when JWKS is configured
+      requiredRoles: []
+    rateLimit:
+      requests: 60
+      window: 1m
+      burst: 10
+      key: user
+    timeout: 30s
+
+  # Public API endpoint
+  - path: /api/v1/public
+    methods: [GET]
+    backend: api
+    stripPath: false
+    auth:
+      mode: none
+    rateLimit:
+      requests: 200
+      window: 1m
+      burst: 50
+      key: ip
