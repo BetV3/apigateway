@@ -420,12 +420,21 @@ curl http://localhost:8080/healthz
 curl http://localhost:8080/echo
 ```
 
+Or run everything in Docker, no local Go needed:
+
+```bash
+make stack    # redis + echo + gateway, gateway on :8080
+make smoke    # 13 black-box checks, cleans up after itself
+```
+
 ### Available Make Commands
 
 | Command | Description |
 |---------|-------------|
 | `make up` | Start Docker infrastructure (Redis, Prometheus, etc.) |
-| `make down` | Stop Docker infrastructure |
+| `make down` | Stop Docker infrastructure (and the app services, if running) |
+| `make stack` | Run redis, echo and the gateway all in Docker (gateway on :8080) |
+| `make smoke` | Black-box smoke test of the gateway in Docker; prints PASS/FAIL per check |
 | `make run` | Run the gateway locally |
 | `make echo` | Run the echo test server |
 | `make build` | Build gateway and echo server binaries |

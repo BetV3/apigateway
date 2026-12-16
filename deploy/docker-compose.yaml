@@ -2,7 +2,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -44,6 +44,35 @@ services:
       - "4318:4318"    # OTLP HTTP
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
+
+  # --- Application services: only start with `--profile app` (make stack / make smoke). ---
+  # `make up` still starts the infrastructure only, so the local dev flow (make echo + make run) is unchanged.
+
+  echo:
+    profiles: ["app"]
+    build:
+      context: ..
+      target: echo
+    ports:
+      - "${ECHO_PORT:-9000}:9000"
+
+  gateway:
+    profiles: ["app"]
+    build:
+      context: ..
+      target: gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    volumes:
+      # The gateway reads configs/routes.yaml from its working directory (/app), same as `make run`.
+      # Pick a different file with GATEWAY_CONFIG=../configs/<file>.yaml.
+      - ${GATEWAY_CONFIG:-../configs/routes.docker.yaml}:/app/configs/routes.yaml:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      echo:
+        condition: service_started
+    stop_grace_period: 15s
 
 volumes:
   postgres_data:
