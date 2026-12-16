@@ -1,0 +1,39 @@
+# Config used only by scripts/smoke.sh. Small, exact limits so the checks are deterministic:
+# requests == burst, so the in-memory token bucket and the Redis sliding window agree on "5 per minute".
+server:
+  port: 8080
+  shutdownTimeout: 10s
+
+redis:
+  addr: "redis:6379"
+
+backends:
+  - name: echo
+    upstreams:
+      - "http://echo:9000"
+
+routes:
+  # Functional checks (proxying, headers, 405). High limit so they never trip it.
+  - path: /echo
+    methods: [GET]
+    backend: echo
+    auth:
+      mode: none
+    rateLimit:
+      requests: 1000
+      window: 1m
+      burst: 1000
+      key: ip
+
+  # The rate-limit check: 5 per minute per API key. Keyed on X-API-Key (not the client IP) because
+  # every request from the test host arrives from the same docker bridge address.
+  - path: /limited
+    methods: [GET]
+    backend: echo
+    auth:
+      mode: none
+    rateLimit:
+      requests: 5
+      window: 1m
+      burst: 5
+      key: apikey

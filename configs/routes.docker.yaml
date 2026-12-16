@@ -1,0 +1,67 @@
+# Config for the gateway running INSIDE docker compose (`make stack`).
+# Same routes as configs/routes.yaml, but upstreams and Redis use compose service names.
+server:
+  port: 8080
+  readTimeout: 10s
+  writeTimeout: 10s
+  idleTimeout: 60s
+  shutdownTimeout: 30s
+
+auth:
+  cacheExpiration: 5m
+
+redis:
+  addr: "redis:6379"
+  password: ""
+  db: 0
+
+backends:
+  - name: echo
+    upstreams:
+      - "http://echo:9000"
+    healthCheck: /health
+
+  # No real API services exist yet; the echo server stands in for both.
+  - name: api
+    upstreams:
+      - "http://echo:9000"
+    healthCheck: /healthz
+
+routes:
+  - path: /echo
+    methods: [GET, POST]
+    backend: echo
+    stripPath: false
+    auth:
+      mode: none
+    rateLimit:
+      requests: 100
+      window: 1m
+      burst: 20
+      key: ip
+
+  - path: /api/v1/users
+    methods: [GET, POST, PUT, DELETE]
+    backend: api
+    stripPath: false
+    auth:
+      mode: none
+      requiredRoles: []
+    rateLimit:
+      requests: 60
+      window: 1m
+      burst: 10
+      key: user
+    timeout: 30s
+
+  - path: /api/v1/public
+    methods: [GET]
+    backend: api
+    stripPath: false
+    auth:
+      mode: none
+    rateLimit:
+      requests: 200
+      window: 1m
+      burst: 50
+      key: ip

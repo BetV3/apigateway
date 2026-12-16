@@ -1,12 +1,22 @@
-.PHONY: up down run test lint build clean echo
+.PHONY: up down run test lint build clean echo stack smoke
 
-# Start infrastructure services
+COMPOSE = docker compose -f deploy/docker-compose.yaml
+
+# Start infrastructure services (Redis, Postgres, Prometheus, Jaeger)
 up:
-	docker compose -f deploy/docker-compose.yaml up -d
+	$(COMPOSE) up -d
 
-# Stop infrastructure services
+# Stop everything started by `make up` or `make stack`
 down:
-	docker compose -f deploy/docker-compose.yaml down
+	$(COMPOSE) --profile app down
+
+# Infrastructure + echo backend + gateway, all in docker (gateway on :8080)
+stack:
+	$(COMPOSE) --profile app up -d --build
+
+# Black-box smoke test of the gateway in docker (own project and ports, cleans up after itself)
+smoke:
+	bash scripts/smoke.sh
 
 # Run the gateway locally
 run:

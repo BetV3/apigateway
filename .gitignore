@@ -31,5 +31,8 @@ go.work.sum
 # .idea/
 # .vscode/
 .claude/
-gateway
+# Built binaries. Anchored with a leading slash: a bare `gateway` line also ignored the
+# cmd/gateway/ source directory, which is why cmd/gateway/main.go was never committed.
+/gateway
+/bin/
 implementation.md
